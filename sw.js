@@ -3,7 +3,7 @@
 // '/icons/...') davam 404 no project site do GitHub Pages (o SW nunca registrava).
 // Agora tudo é relativo ao escopo do aplicativo. Cache renomeado para
 // 'medicao-ma-viana-v1' (era 'cartao-ponto-v2.0').
-const CACHE_NAME = 'medicao-ma-viana-v1';
+const CACHE_NAME = 'medicao-ma-viana-v2';
 const urlsToCache = [
   './',
   './index.html',

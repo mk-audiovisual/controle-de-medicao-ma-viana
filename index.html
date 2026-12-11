@@ -2,6 +2,64 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<script>
+/* Repórter de erros — Central de Uso MK (tabela erros_mk) */
+(function(){
+  try{
+    if(window.__mkReporterErros) return;
+    window.__mkReporterErros = true;
+    var SISTEMA = "medicao-ma-viana";
+    var SB_URL = "https://pxgseazqbdsiqinrosio.supabase.co";
+    var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+    var enviados = 0;
+    var ultimos = {};
+    function loginSessao(){
+      try{
+        var s = JSON.parse(localStorage.getItem("mk-sessao-" + SISTEMA) || "null");
+        if(s && (s.login || s.nome)) return String(s.login || s.nome);
+      }catch(e){}
+      return null;
+    }
+    function enviar(mensagem, detalhe){
+      try{
+        if(enviados >= 20) return;
+        var msg = String(mensagem == null ? "" : mensagem).slice(0, 500) || "Erro sem mensagem";
+        var det = detalhe == null ? "" : String(detalhe).slice(0, 2000);
+        if(msg.indexOf("erros_mk") !== -1 || det.indexOf("erros_mk") !== -1) return;
+        var agora = Date.now();
+        if(ultimos[msg] && (agora - ultimos[msg]) < 60000) return;
+        ultimos[msg] = agora;
+        enviados++;
+        var corpo = { sistema: SISTEMA, login: loginSessao(), mensagem: msg,
+                      detalhe: det || null, pagina: String(location.href || "") };
+        fetch(SB_URL + "/rest/v1/erros_mk", {
+          method: "POST", keepalive: true,
+          headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY,
+                     "Content-Type": "application/json", "Prefer": "return=minimal" },
+          body: JSON.stringify(corpo)
+        }).catch(function(){});
+      }catch(e){}
+    }
+    window.addEventListener("error", function(e){
+      try{
+        var msg = (e && e.message) || (e && e.error && e.error.message) || "";
+        if(!msg) return;
+        var det = (e && e.error && e.error.stack) ||
+          ((e && e.filename ? e.filename : "") + ":" + (e && e.lineno ? e.lineno : "") + ":" + (e && e.colno ? e.colno : ""));
+        enviar(msg, det);
+      }catch(err){}
+    });
+    window.addEventListener("unhandledrejection", function(e){
+      try{
+        var r = e ? e.reason : null;
+        var msg = (r && r.message) || (r == null ? "Promessa rejeitada sem motivo" : String(r));
+        enviar(msg, (r && r.stack) || "");
+      }catch(err){}
+    });
+  }catch(e){}
+})();
+</script>
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Sistema de Controle de Medição - M.A VIANA LOCAÇÕES</title>

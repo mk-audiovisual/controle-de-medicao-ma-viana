@@ -1,0 +1,843 @@
+<!-- Sistema desenvolvido por Claudinho Maceió -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Sistema de Controle de Medição - M.A VIANA LOCAÇÕES</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="description" content="Sistema completo de controle de medição com exportação de relatórios e assinatura digital">
+    <meta name="theme-color" content="#0a0a0a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Controle de Medição">
+    <meta name="msapplication-TileColor" content="#0a0a0a">
+    
+    <!-- PWA Icons -->
+    <link rel="icon" type="image/png" sizes="192x192" href="images/icon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="images/icon-512.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="images/icon-180.png">
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="style.css?v=4.0">
+    
+    <!-- Font Awesome para ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+<!-- TRAVA DE LOGIN — Central de Uso MK (Supabase) -->
+<style>
+#mk-gate{position:fixed;inset:0;z-index:2147483647;background:#0b1220;color:#e8ecf4;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
+#mk-gate *{box-sizing:border-box}
+#mk-gate .mk-box{width:100%;max-width:360px;background:#111a2e;border:1px solid #d4af37;border-radius:16px;padding:24px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#mk-gate h1{font-size:20px;margin:0 0 6px;color:#f5d76e}
+#mk-gate p{font-size:14px;color:#aab4c8;margin:0 0 14px;line-height:1.5}
+#mk-gate input{width:100%;padding:12px;border-radius:10px;border:1px solid #33415e;background:#0a0f1e;color:#fff;font-size:16px;margin-bottom:10px}
+#mk-gate button{width:100%;padding:12px;border-radius:10px;border:none;background:#d4af37;color:#111;font-weight:bold;font-size:16px;cursor:pointer}
+#mk-gate button:disabled{opacity:.5;cursor:not-allowed}
+#mk-gate .mk-link{background:none;border:none;color:#7fb3ff;font-size:13px;cursor:pointer;margin-top:12px;padding:6px;width:auto}
+#mk-gate .mk-err{color:#ff8a8a;font-size:13px;min-height:18px;margin:4px 0 8px}
+#mk-gate .mk-ok{color:#7be495;font-size:13px;min-height:18px;margin:4px 0 8px}
+#mk-gate .mk-logo{font-size:40px;margin-bottom:8px}
+#mk-gate .mk-spin{width:34px;height:34px;border:3px solid #33415e;border-top-color:#d4af37;border-radius:50%;margin:14px auto;animation:mkspin 1s linear infinite}
+@keyframes mkspin{to{transform:rotate(360deg)}}
+</style>
+<div id="mk-gate" role="dialog" aria-label="Acesso restrito">
+  <div class="mk-box" id="mk-gate-check">
+    <div class="mk-logo">🔒</div>
+    <h1>Verificando acesso...</h1>
+    <div class="mk-spin"></div>
+    <p>Um momento, conferindo com a Central.</p>
+  </div>
+  <div class="mk-box" id="mk-gate-locked" style="display:none">
+    <div class="mk-logo">⛔</div>
+    <h1>Sistema travado</h1>
+    <p>Este sistema foi travado pelo administrador. Fale com o Claudinho para liberar o acesso.</p>
+  </div>
+  <div class="mk-box" id="mk-gate-login" style="display:none">
+    <div class="mk-logo">🔐</div>
+    <h1>Entrar no sistema</h1>
+    <p>Digite seu login e sua senha para continuar.</p>
+    <input id="mk-gate-user" type="text" placeholder="Login" autocomplete="username" autocapitalize="off">
+    <input id="mk-gate-pass" type="password" placeholder="Senha" autocomplete="current-password">
+    <div class="mk-err" id="mk-gate-err"></div>
+    <button id="mk-gate-btn" type="button">Entrar</button>
+    <button class="mk-link" id="mk-gate-forgot-link" type="button">Esqueci a senha</button>
+  </div>
+  <div class="mk-box" id="mk-gate-forgot" style="display:none">
+    <div class="mk-logo">🔑</div>
+    <h1>Esqueci a senha</h1>
+    <p>Digite seu login e uma nova senha. O administrador precisa aprovar na Central.</p>
+    <input id="mk-gate-fuser" type="text" placeholder="Login" autocomplete="username" autocapitalize="off">
+    <input id="mk-gate-fpass" type="password" placeholder="Nova senha" autocomplete="new-password">
+    <div class="mk-err" id="mk-gate-ferr"></div>
+    <div class="mk-ok" id="mk-gate-fok"></div>
+    <button id="mk-gate-fbtn" type="button">Pedir nova senha</button>
+    <button class="mk-link" id="mk-gate-back-link" type="button">Voltar para o login</button>
+  </div>
+</div>
+<script>
+(function(){
+"use strict";
+var APP = "medicao-ma-viana";
+var SB_URL = "https://pxgseazqbdsiqinrosio.supabase.co";
+var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+var SES_KEY = "mk-sessao-" + APP;
+var TRAVA_KEY = "mk-trava-" + APP;
+var LOGINS_KEY = "mk-logins-" + APP;
+var BLOQ_KEY = "mk-bloq-" + APP;
+var SES_HORAS = 12;
+var MAX_TENT = 5;
+var BLOQ_MIN = 15;
+function $(id){ return document.getElementById(id); }
+function lsGet(k){ try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch(e){ return null; } }
+function lsSet(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+function lsDel(k){ try { localStorage.removeItem(k); } catch(e){} }
+function show(id){ ["mk-gate-check","mk-gate-locked","mk-gate-login","mk-gate-forgot"].forEach(function(x){ var el = $(x); if(el) el.style.display = (x === id) ? "" : "none"; }); }
+function liberar(){ var g = $("mk-gate"); if(g) g.style.display = "none"; }
+function headers(){ return { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" }; }
+function fetchTimeout(url, opts, ms){
+  var c = (typeof AbortController !== "undefined") ? new AbortController() : null;
+  var t = null;
+  if(c){ t = setTimeout(function(){ try { c.abort(); } catch(e){} }, ms || 5000); }
+  var o = opts || {};
+  if(c) o.signal = c.signal;
+  return fetch(url, o).then(function(r){ if(t) clearTimeout(t); return r; }, function(e){ if(t) clearTimeout(t); throw e; });
+}
+function sha256hex(str){
+  if(window.crypto && crypto.subtle && crypto.subtle.digest){
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(str)).then(function(buf){
+      return Array.from(new Uint8Array(buf)).map(function(b){ return ("0" + b.toString(16)).slice(-2); }).join("");
+    });
+  }
+  return Promise.reject(new Error("SHA-256 indisponivel"));
+}
+function temSistema(sistemas, codigo){
+  if(!sistemas) return false;
+  return String(sistemas).split(",").map(function(s){ return s.trim(); }).indexOf(codigo) !== -1;
+}
+function sessaoValida(){
+  var s = lsGet(SES_KEY);
+  return !!(s && s.nome && s.exp && Date.now() < s.exp);
+}
+function bloqueioAtivo(){
+  var b = lsGet(BLOQ_KEY);
+  if(b && b.ate && Date.now() < b.ate){ return Math.ceil((b.ate - Date.now()) / 60000); }
+  if(b && b.ate && Date.now() >= b.ate){ lsDel(BLOQ_KEY); }
+  return 0;
+}
+function registrarFalha(){
+  var b = lsGet(BLOQ_KEY) || { n: 0, ate: 0 };
+  b.n = (b.n || 0) + 1;
+  if(b.n >= MAX_TENT){ b.ate = Date.now() + BLOQ_MIN * 60000; b.n = 0; }
+  lsSet(BLOQ_KEY, b);
+  return bloqueioAtivo();
+}
+function validarLogin(registro, senhaHash){
+  if(!registro) return false;
+  if(registro.ativo !== true) return false;
+  if(!temSistema(registro.sistemas, APP)) return false;
+  return String(registro.senha_hash || "") === String(senhaHash || "");
+}
+function entrar(){
+  var mins = bloqueioAtivo();
+  var errEl = $("mk-gate-err");
+  if(mins > 0){ errEl.textContent = "Muitas tentativas erradas. Tente novamente em " + mins + " min."; return; }
+  var login = ($("mk-gate-user").value || "").trim().toLowerCase();
+  var senha = $("mk-gate-pass").value || "";
+  if(!login || !senha){ errEl.textContent = "Digite o login e a senha."; return; }
+  var btn = $("mk-gate-btn");
+  btn.disabled = true; btn.textContent = "Entrando...";
+  errEl.textContent = "";
+  sha256hex(login + "|" + senha).then(function(hash){
+    return fetchTimeout(SB_URL + "/rest/v1/logins?login=eq." + encodeURIComponent(login) + "&select=senha_hash,sistemas,ativo,nome", { headers: headers() }, 5000)
+      .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.json(); })
+      .then(function(rows){
+        var reg = (rows && rows[0]) || null;
+        if(validarLogin(reg, hash)){ return { ok: true, nome: reg.nome }; }
+        return { ok: false };
+      })
+      .catch(function(){
+        var cache = lsGet(LOGINS_KEY) || [];
+        var reg2 = null;
+        for(var i = 0; i < cache.length; i++){ if(cache[i].login === login){ reg2 = cache[i]; break; } }
+        if(reg2 && validarLogin(reg2, hash)){ return { ok: true, nome: reg2.nome, offline: true }; }
+        if(!reg2){ throw new Error("sem-conexao"); }
+        return { ok: false };
+      });
+  }).then(function(res){
+    btn.disabled = false; btn.textContent = "Entrar";
+    if(res && res.ok){
+      lsSet(SES_KEY, { nome: res.nome, exp: Date.now() + SES_HORAS * 3600 * 1000 });
+      liberar();
+    } else {
+      var m = registrarFalha();
+      if(m > 0){ errEl.textContent = "Login ou senha errados. Aparelho bloqueado por " + BLOQ_MIN + " minutos."; }
+      else { errEl.textContent = "Login ou senha errados."; }
+    }
+  }).catch(function(e){
+    btn.disabled = false; btn.textContent = "Entrar";
+    if(e && e.message === "sem-conexao"){ errEl.textContent = "Sem internet. Verifique a conexao e tente novamente."; }
+    else { errEl.textContent = "Nao consegui verificar. Tente novamente."; }
+  });
+}
+function pedirReset(){
+  var login = ($("mk-gate-fuser").value || "").trim().toLowerCase();
+  var nova = $("mk-gate-fpass").value || "";
+  var errEl = $("mk-gate-ferr"), okEl = $("mk-gate-fok");
+  errEl.textContent = ""; okEl.textContent = "";
+  if(!login || !nova){ errEl.textContent = "Digite o login e a nova senha."; return; }
+  if(nova.length < 4){ errEl.textContent = "A nova senha precisa ter ao menos 4 caracteres."; return; }
+  var btn = $("mk-gate-fbtn");
+  btn.disabled = true; btn.textContent = "Enviando...";
+  fetchTimeout(SB_URL + "/rest/v1/logins?login=eq." + encodeURIComponent(login) + "&select=login", { headers: headers() }, 5000)
+    .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.json(); })
+    .then(function(rows){
+      if(!rows || !rows.length){ throw new Error("login-nao-encontrado"); }
+      return sha256hex(login + "|" + nova);
+    })
+    .then(function(hash){
+      return fetchTimeout(SB_URL + "/rest/v1/reset_solicitacoes", { method: "POST", headers: headers(), body: JSON.stringify({ login: login, nova_senha_hash: hash, status: "pendente" }) }, 5000);
+    })
+    .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r; })
+    .then(function(){
+      btn.disabled = false; btn.textContent = "Pedir nova senha";
+      okEl.textContent = "Pedido enviado. O administrador precisa aprovar na Central.";
+    })
+    .catch(function(e){
+      btn.disabled = false; btn.textContent = "Pedir nova senha";
+      if(e && e.message === "login-nao-encontrado"){ errEl.textContent = "Login nao encontrado."; }
+      else { errEl.textContent = "Sem internet ou erro ao enviar. Tente novamente."; }
+    });
+}
+function main(){
+  $("mk-gate-btn").addEventListener("click", entrar);
+  $("mk-gate-user").addEventListener("keydown", function(e){ if(e.key === "Enter"){ $("mk-gate-pass").focus(); } });
+  $("mk-gate-pass").addEventListener("keydown", function(e){ if(e.key === "Enter"){ entrar(); } });
+  $("mk-gate-forgot-link").addEventListener("click", function(){ show("mk-gate-forgot"); });
+  $("mk-gate-back-link").addEventListener("click", function(){ show("mk-gate-login"); });
+  $("mk-gate-fbtn").addEventListener("click", pedirReset);
+  show("mk-gate-check");
+  fetchTimeout(SB_URL + "/rest/v1/sistemas?codigo=eq." + encodeURIComponent(APP) + "&select=travado", { headers: headers() }, 5000)
+    .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.json(); })
+    .then(function(rows){ return !!(rows && rows[0] && rows[0].travado === true); })
+    .catch(function(){ return null; })
+    .then(function(travado){
+      var cache = lsGet(TRAVA_KEY) || {};
+      if(travado === null){ travado = cache.travado === true; }
+      if(travado === true){
+        lsSet(TRAVA_KEY, { travado: true, temLogin: cache.temLogin === true, ts: Date.now() });
+        show("mk-gate-locked");
+        return;
+      }
+      if(sessaoValida()){ liberar(); return; }
+      return fetchTimeout(SB_URL + "/rest/v1/logins?ativo=eq.true&select=login,senha_hash,sistemas,ativo,nome", { headers: headers() }, 5000)
+        .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.json(); })
+        .then(function(rows){
+          var lista = (rows || []).filter(function(x){ return temSistema(x.sistemas, APP); });
+          var temLogin = lista.length > 0;
+          lsSet(TRAVA_KEY, { travado: false, temLogin: temLogin, ts: Date.now() });
+          if(temLogin){ lsSet(LOGINS_KEY, lista); show("mk-gate-login"); }
+          else { lsDel(LOGINS_KEY); liberar(); }
+        })
+        .catch(function(){
+          var c2 = lsGet(TRAVA_KEY) || {};
+          if(c2.temLogin === true){ show("mk-gate-login"); }
+          else { liberar(); }
+        });
+    })
+    .catch(function(){ liberar(); });
+}
+try { main(); } catch(e){ try { liberar(); } catch(e2){} }
+})();
+</script>
+    <div class="container">
+        <!-- Cabeçalho do Sistema -->
+        <div class="header">
+            <div class="sistema-titulo">
+                <div class="logo-titulo">
+                    <div class="logo-lateral-titulo" id="logo-lateral" style="width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.2); margin: 0 auto 15px;">
+                        <img src="images/icon-512.png" alt="Logo Medição MA Viana" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="80" height="80" style="display: none;">
+                            <circle cx="32" cy="32" r="30" fill="#007bff" stroke="#0056b3" stroke-width="2"/>
+                            <g fill="white">
+                                <rect x="12" y="40" width="40" height="3" rx="1.5"/>
+                                <circle cx="16" cy="42" r="2"/>
+                                <circle cx="24" cy="38" r="2"/>
+                                <circle cx="32" cy="35" r="2"/>
+                                <circle cx="40" cy="32" r="2"/>
+                                <circle cx="48" cy="30" r="2"/>
+                                <path d="M16,42 L24,38 L32,35 L40,32 L48,30" stroke="white" stroke-width="2" fill="none"/>
+                                <path d="M20,20 L20,45 L24,45 L24,28 L28,35 L32,28 L36,35 L40,28 L40,45 L44,45 L44,20 L38,20 L32,30 L26,20 Z" fill="white"/>
+                            </g>
+                        </svg>
+                    </div>
+                </div>
+                <div class="titulo-com-logo">
+                    <h1><i class="fas fa-chart-line"></i> CONTROLE DE MEDIÇÃO</h1>
+                </div>
+                <h2>M.A VIANA LOCAÇÕES E SERVIÇOS - ME</h2>
+                <div class="status-bar" style="display: none;">
+                    <span id="connection-status" class="status-online">
+                        <i class="fas fa-wifi"></i> Online
+                    </span>
+                    <span class="pwa-info">
+                        <i class="fas fa-mobile-alt"></i> PWA Disponível
+                    </span>
+                    <span class="debug-info">
+                        <i class="fas fa-bug"></i> Debug Ativo
+                    </span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button id="toggle-dark-mode" class="btn-dark-mode" title="Alternar modo noturno">
+                    <i class="fas fa-moon"></i>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Informações da Empresa -->
+            <div class="empresa-info">
+                <div class="info-row">
+                    <div class="info-item">
+                        <label><i class="fas fa-building"></i> <strong>CNPJ:</strong></label>
+                        <input type="text" id="cnpj-empresa" value="14.251.442/0001-15" class="campo-editavel" data-validate="cnpj" placeholder="XX.XXX.XXX/XXXX-XX">
+                    </div>
+                    <div class="info-item">
+                        <label><i class="fas fa-industry"></i> <strong>NOME DA EMPRESA:</strong></label>
+                        <input type="text" id="nome-empresa" value="M.A VIANA LOCAÇÕES E SERVIÇOS - ME" class="campo-editavel">
+                    </div>
+                    <div class="info-item">
+                        <label><i class="fas fa-map-marker-alt"></i> <strong>ENDERECO OBRA:</strong></label>
+                        <input type="text" id="endereco-obra" value="" class="campo-editavel" placeholder="Digite o endereço da obra">
+                    </div>
+                </div>
+                <div class="info-row">
+                    <div class="info-item">
+                        <label><i class="fas fa-road"></i> <strong>Rua:</strong></label>
+                        <input type="text" id="rua-empresa" value="Rua Desembargador Auro Cerqueira Leite, 36" class="campo-editavel">
+                    </div>
+                    <div class="info-item">
+                        <label><i class="fas fa-city"></i> <strong>Cidade:</strong></label>
+                        <input type="text" id="cidade-empresa" value="Cidade Kemel - São Paulo, SP" class="campo-editavel">
+                    </div>
+                    <div class="info-item">
+                        <label><i class="fas fa-mail-bulk"></i> <strong>CEP:</strong></label>
+                        <input type="text" id="cep-empresa" value="08130-410" class="campo-editavel">
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Informações do Cliente -->
+            <div class="cliente-info">
+                <div class="info-row">
+                    <div class="info-item">
+                        <label><i class="fas fa-id-card"></i> <strong>CNPJ CLIENTE:</strong></label>
+                        <input type="text" id="cnpj-cliente" class="campo-editavel" placeholder="XX.XXX.XXX/XXXX-XX" data-validate="cnpj">
+                    </div>
+                    <div class="info-item">
+                        <label><i class="fas fa-building"></i> <strong>NOME DO CONTRATO/EMPRESA:</strong></label>
+                        <input type="text" id="nome-contrato" class="campo-editavel" placeholder="Ex: Cons Vila Romana" value="Cons Vila Romana">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Informações da Locação -->
+            <div class="locacao-info">
+                <div class="info-row">
+                    <div class="info-item">
+                        <label><i class="fas fa-truck"></i> <strong>EQUIPAMENTO:</strong></label>
+                        <select id="equipamento" class="campo-editavel" onchange="verificarEquipamentoCustomizado()">
+                            <option value="BOB CAT">BOB CAT</option>
+                            <option value="RETROESCAVADEIRA">RETROESCAVADEIRA</option>
+                            <option value="MINI ESCAVADEIRA (08 TON)">MINI ESCAVADEIRA (08 TON)</option>
+                            <option value="ESCAVADEIRA HIDRÁULICA (18 TON)">ESCAVADEIRA HIDRÁULICA (18 TON)</option>
+                            <option value="MINI ESCAVADEIRA 03 TON">MINI ESCAVADEIRA 03 TON</option>
+                            <option value="CAMINHÃO BASCULANT">CAMINHÃO BASCULANT</option>
+                            <option value="OUTRO">OUTRO (Personalizado)</option>
+                        </select>
+                        <input type="text" id="equipamento-customizado" placeholder="Digite o equipamento personalizado" class="campo-editavel" style="display: none; margin-top: 5px;">
+                    </div>
+                    <div class="info-item">
+                        <label><i class="fas fa-dollar-sign"></i> <strong>CONTRATO:</strong></label>
+                        <input type="text" id="valor-contrato" value="2.500,00" class="campo-editavel campo-valor" placeholder="R$ 2.500,00" oninput="formatarMoedaInput(this); atualizarTabela(); atualizarResumoFinal()">
+                    </div>
+                    <div class="info-item">
+                        <label><i class="fas fa-percentage"></i> <strong>PORCENTAGEM DA HORA:</strong></label>
+                        <input type="number" id="porcentagem-hora" value="100" min="0" max="200" step="1" class="campo-editavel" placeholder="100">
+                        <small style="display: block; font-size: 0.85em; color: #595959; margin-top: 2px;">%</small>
+                    </div>
+                </div>
+                <div class="info-row">
+                    <div class="info-item">
+                        <label><i class="fas fa-user-hard-hat"></i> <strong>OPERADOR:</strong></label>
+                        <input type="text" id="operador" value="ANTONIO PEREIRA" placeholder="Nome do operador" class="campo-editavel">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Informações de Mobilização -->
+            <div class="mobilizacao-info">
+                <div class="info-row">
+                    <div class="info-item">
+                        <label><i class="fas fa-arrow-right"></i> <strong>MOBILIZAÇÃO IDA:</strong></label>
+                        <input type="text" id="mobilizacao-ida" value="0,00" class="campo-editavel campo-valor" placeholder="R$ 0,00" oninput="formatarMoedaInput(this); atualizarResumoFinal()">
+                    </div>
+                    <div class="info-item">
+                        <label><i class="fas fa-arrow-left"></i> <strong>MOBILIZAÇÃO VOLTA:</strong></label>
+                        <input type="text" id="mobilizacao-volta" value="0,00" class="campo-editavel campo-valor" placeholder="R$ 0,00" oninput="formatarMoedaInput(this); atualizarResumoFinal()">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Painel de Controle Avançado -->
+        <div class="painel-controle-avancado">
+            <div class="controle-header">
+                <h3><i class="fas fa-cogs"></i> Configuração de Medição</h3>
+            </div>
+            
+            <!-- Tipo de Medição -->
+            <div class="tipo-medicao-section">
+                <h4><i class="fas fa-calendar-check"></i> Tipo de Medição</h4>
+                <div class="tipo-medicao-grid">
+                    <div class="tipo-item">
+                        <input type="radio" id="tipo-mensal" name="tipo-medicao" value="mensal" checked>
+                        <label for="tipo-mensal">
+                            <i class="fas fa-calendar-alt"></i>
+                            <span>Mensal</span>
+                            <small>Todo o mês</small>
+                        </label>
+                    </div>
+                    <div class="tipo-item">
+                        <input type="radio" id="tipo-quinzenal" name="tipo-medicao" value="quinzenal">
+                        <label for="tipo-quinzenal">
+                            <i class="fas fa-calendar-week"></i>
+                            <span>Quinzenal</span>
+                            <small>15 dias</small>
+                        </label>
+                    </div>
+                    <div class="tipo-item">
+                        <input type="radio" id="tipo-diaria" name="tipo-medicao" value="diaria">
+                        <label for="tipo-diaria">
+                            <i class="fas fa-calendar-day"></i>
+                            <span>Diária</span>
+                            <small>1 dia</small>
+                        </label>
+                    </div>
+                    <div class="tipo-item">
+                        <input type="radio" id="tipo-semanal" name="tipo-medicao" value="semanal">
+                        <label for="tipo-semanal">
+                            <i class="fas fa-calendar-week"></i>
+                            <span>Semanal</span>
+                            <small>7 dias</small>
+                        </label>
+                    </div>
+                    <div class="tipo-item">
+                        <input type="radio" id="tipo-personalizado" name="tipo-medicao" value="personalizado">
+                        <label for="tipo-personalizado">
+                            <i class="fas fa-user-cog"></i>
+                            <span>Personalizado</span>
+                            <small>Dias específicos</small>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Configurações Específicas -->
+            <div class="configuracoes-especificas">
+                <!-- Mensal -->
+                <div id="config-mensal" class="config-section active">
+                    <div class="config-item">
+                        <label><i class="fas fa-calendar-alt"></i> Mês/Ano:</label>
+                        <input type="month" id="data-mensal" class="controle-input">
+                    </div>
+                </div>
+
+                <!-- Quinzenal -->
+                <div id="config-quinzenal" class="config-section">
+                    <div class="config-item">
+                        <label><i class="fas fa-calendar-alt"></i> Mês/Ano:</label>
+                        <input type="month" id="data-quinzenal" class="controle-input">
+                    </div>
+                    <div class="config-item">
+                        <label><i class="fas fa-calendar-day"></i> Quinzena:</label>
+                        <select id="quinzena" class="controle-select">
+                            <option value="1">1ª Quinzena (1-15)</option>
+                            <option value="2">2ª Quinzena (16-31)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Diária -->
+                <div id="config-diaria" class="config-section">
+                    <div class="config-item">
+                        <label><i class="fas fa-calendar-day"></i> Data:</label>
+                        <input type="date" id="data-diaria" class="controle-input">
+                    </div>
+                </div>
+
+                <!-- Semanal -->
+                <div id="config-semanal" class="config-section">
+                    <div class="config-item">
+                        <label><i class="fas fa-calendar-week"></i> Semana:</label>
+                        <input type="week" id="data-semanal" class="controle-input">
+                    </div>
+                </div>
+
+                <!-- Personalizado -->
+                <div id="config-personalizado" class="config-section">
+                    <div class="config-item">
+                        <label><i class="fas fa-calendar-alt"></i> Mês/Ano:</label>
+                        <input type="month" id="data-personalizado" class="controle-input">
+                    </div>
+                    <div class="config-item">
+                        <label><i class="fas fa-calendar-check"></i> Dias da Semana:</label>
+                        <div class="dias-semana-grid">
+                            <label class="dia-checkbox">
+                                <input type="checkbox" id="segunda" value="1">
+                                <span>Seg</span>
+                            </label>
+                            <label class="dia-checkbox">
+                                <input type="checkbox" id="terca" value="2">
+                                <span>Ter</span>
+                            </label>
+                            <label class="dia-checkbox">
+                                <input type="checkbox" id="quarta" value="3">
+                                <span>Qua</span>
+                            </label>
+                            <label class="dia-checkbox">
+                                <input type="checkbox" id="quinta" value="4">
+                                <span>Qui</span>
+                            </label>
+                            <label class="dia-checkbox">
+                                <input type="checkbox" id="sexta" value="5">
+                                <span>Sex</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="config-item">
+                        <label><i class="fas fa-hashtag"></i> Quantidade de Dias:</label>
+                        <input type="number" id="quantidade-dias" min="1" max="31" value="5" class="controle-input">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Configurações de Horário -->
+            <div class="configuracoes-horario">
+                <h4><i class="fas fa-clock"></i> Configurações de Horário</h4>
+                <div class="horario-grid">
+                    <div class="horario-item">
+                        <label><i class="fas fa-clock"></i> Horas por Dia Útil:</label>
+                        <select id="horas-dia-util" class="controle-select">
+                            <option value="8">8 horas</option>
+                            <option value="9" selected>9 horas</option>
+                            <option value="10">10 horas</option>
+                        </select>
+                    </div>
+                    <div class="horario-item">
+                        <label><i class="fas fa-calendar-day"></i> Horas Sexta-feira:</label>
+                        <select id="horas-sexta" class="controle-select">
+                            <option value="8" selected>8 horas</option>
+                            <option value="9">9 horas</option>
+                            <option value="10">10 horas</option>
+                        </select>
+                    </div>
+                    <div class="horario-item">
+                        <label><i class="fas fa-sun"></i> Horário de Entrada:</label>
+                        <input type="time" id="horario-entrada" value="07:00" class="controle-input">
+                    </div>
+                    <div class="horario-item">
+                        <label><i class="fas fa-utensils"></i> Horário de Almoço:</label>
+                        <input type="time" id="horario-almoco" value="12:00" class="controle-input">
+                    </div>
+                    <div class="horario-item">
+                        <label><i class="fas fa-undo"></i> Retorno do Almoço:</label>
+                        <input type="time" id="horario-retorno" value="13:00" class="controle-input">
+                    </div>
+                    <div class="horario-item">
+                        <label><i class="fas fa-moon"></i> Horário de Saída:</label>
+                        <input type="time" id="horario-saida" value="17:00" class="controle-input">
+                    </div>
+                    <div class="horario-item">
+                        <label><i class="fas fa-calendar-day"></i> Saída Sexta-feira:</label>
+                        <input type="time" id="horario-saida-sexta" value="16:00" class="controle-input">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabela Principal -->
+        <div class="tabela-principal">
+            <div class="tabela-header">
+                <h3><i class="fas fa-table"></i> Registro de Horas Trabalhadas</h3>
+                <div class="tabela-acoes">
+                    <button id="toggle-tabela" class="btn-acao">
+                        <i class="fas fa-eye"></i> Mostrar/Ocultar
+                    </button>
+                </div>
+            </div>
+            
+            <div id="tabela-container" class="tabela-container">
+                <table class="cartao-ponto">
+                    <thead>
+                        <tr class="header-row">
+                            <th>MÊS</th>
+                            <th colspan="5">APONTAMENTO</th>
+                            <th colspan="2">TOTAIS</th>
+                            <th colspan="2">DESCONTOS</th>
+                        </tr>
+                        <tr class="sub-header-row">
+                            <th>MÊS/ANO<br><small>DIA</small></th>
+                            <th>ENTRADA</th>
+                            <th>ALMOÇO</th>
+                            <th>RETORNO</th>
+                            <th>SAÍDA</th>
+                            <th class="soma-diaria">SOMA DIARIA</th>
+                            <th class="contrato">CONTRATO</th>
+                            <th class="horas-extra">HORAS EXTRA</th>
+                            <th class="adc-not">ADC NOT</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabela-principal">
+                        <!-- Linhas serão adicionadas dinamicamente -->
+                    </tbody>
+                    <tfoot>
+                        <tr class="total-row">
+                            <td><strong>TOTAL</strong></td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td class="soma-diaria" id="total-soma-diaria"><strong>00:00</strong></td>
+                            <td class="contrato" id="total-contrato"><strong>00:00</strong></td>
+                            <td class="horas-extra" id="total-horas-extra"><strong>00:00</strong></td>
+                            <td class="adc-not" id="total-adc-not"><strong>00:00</strong></td>
+                        </tr>
+                        <tr class="unit-row">
+                            <td><strong>VALOR UNIT</strong></td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td class="soma-diaria">
+                                <input type="text" id="valor-unit-hora" class="campo-editavel-valor-unit" value="0,00" placeholder="0,00" oninput="formatarMoedaInput(this); atualizarTotais()">
+                            </td>
+                            <td class="contrato">
+                                <input type="text" id="valor-unit-contrato" class="campo-editavel-valor-unit" value="0,00" placeholder="0,00" oninput="formatarMoedaInput(this); atualizarTotais()">
+                            </td>
+                            <td class="horas-extra">
+                                <input type="text" id="valor-unit-horas-extra" class="campo-editavel-valor-unit" value="0,00" placeholder="0,00" oninput="formatarMoedaInput(this); atualizarTotais()">
+                            </td>
+                            <td class="adc-not">
+                                <input type="text" id="valor-unit-adc-not" class="campo-editavel-valor-unit" value="0,00" placeholder="0,00" oninput="formatarMoedaInput(this); atualizarTotais()">
+                            </td>
+                        </tr>
+                        <tr class="rs-total-row">
+                            <td><strong>VALOR TOTAL</strong></td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td>-</td>
+                            <td class="soma-diaria" id="valor-total-soma"><strong>R$ 0,00</strong></td>
+                            <td class="contrato" id="valor-total-contrato"><strong>R$ 0,00</strong></td>
+                            <td class="horas-extra" id="valor-total-horas-extra"><strong>R$ 0,00</strong></td>
+                            <td class="adc-not" id="valor-total-adc-not"><strong>R$ 0,00</strong></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+        <!-- Botões de Controle -->
+        <div class="botoes-controle">
+            <div class="botoes-grupo">
+                <button id="gerar-medicao" class="btn-futurista">
+                    <i class="fas fa-magic"></i> 🎯 Gerar Medição
+                </button>
+                <button id="previsualizar" class="btn-futurista">
+                    <i class="fas fa-eye"></i> 👁️ Pré-visualizar
+                </button>
+                <button id="limpar-tabela" class="btn-secundario">
+                    <i class="fas fa-trash"></i> 🗑️ Limpar Tabela
+                </button>
+            </div>
+            <div class="botoes-grupo">
+                <button id="gerar-relatorio" class="btn-futurista">
+                    <i class="fas fa-file-alt"></i> 📋 Gerar Relatório
+                </button>
+                <button id="exportar-pdf" class="btn-futurista">
+                    <i class="fas fa-file-pdf"></i> 📄 Exportar PDF
+                </button>
+            </div>
+        </div>
+
+        <!-- Resumo Final -->
+        <div class="resumo-final">
+            <div class="resumo-item">
+                <h4><i class="fas fa-chart-bar"></i> MEDIÇÃO</h4>
+                <p><strong>Total de Horas:</strong> <span id="total-horas-final">00:00</span></p>
+                <p><strong>Total de Dias:</strong> <span id="total-dias-final">0</span></p>
+                <p><strong>Valor Total:</strong> <span id="valor-total-final">R$ 0,00</span></p>
+            </div>
+            <div class="resumo-item">
+                <h4><i class="fas fa-plus-circle"></i> ADICIONAIS</h4>
+                <div class="desconto-item">
+                    <label><strong>HORAS EXTRAS:</strong></label>
+                    <input type="text" id="valor-horas-extras-manual" class="campo-editavel-desconto" value="0,00" placeholder="0,00" oninput="formatarMoedaInput(this); atualizarResumoFinal()">
+                    <span id="total-horas-extras-manual">R$ 0,00</span>
+                </div>
+                <div class="desconto-item">
+                    <label><strong>ADC NOTURNO:</strong></label>
+                    <input type="text" id="valor-adc-noturno-manual" class="campo-editavel-desconto" value="0,00" placeholder="0,00" oninput="formatarMoedaInput(this); atualizarResumoFinal()">
+                    <span id="total-adc-noturno-manual">R$ 0,00</span>
+                </div>
+            </div>
+            <div class="resumo-item">
+                <h4><i class="fas fa-minus-circle"></i> DESCONTOS</h4>
+                <div class="desconto-item">
+                    <label><strong>Combustível:</strong></label>
+                    <input type="text" id="valor-combustivel" class="campo-editavel-desconto" value="0,00" placeholder="0,00" oninput="formatarMoedaInput(this); atualizarDescontos()">
+                    <span id="total-combustivel">R$ 0,00</span>
+                </div>
+                <div class="desconto-item">
+                    <label><strong>Outros Descontos:</strong></label>
+                    <input type="text" id="valor-outros-descontos" class="campo-editavel-desconto" value="0,00" placeholder="0,00" oninput="formatarMoedaInput(this); atualizarDescontos()">
+                    <span id="total-outros-descontos">R$ 0,00</span>
+                </div>
+                <p><strong>Total Descontos:</strong> <span id="total-descontos-final">R$ 0,00</span></p>
+            </div>
+            <div class="resumo-item total">
+                <h4><i class="fas fa-calculator"></i> TOTAL MEDIÇÃO</h4>
+                <p><strong><span id="total-medicao-final">R$ 0,00</span></strong></p>
+            </div>
+        </div>
+
+        <!-- Assinatura -->
+        <div class="assinatura-section">
+            <h4><i class="fas fa-signature"></i> Assinatura do Operador</h4>
+            <div class="canvas-container">
+                <canvas id="assinatura-canvas" width="400" height="150"></canvas>
+            </div>
+            <div class="assinatura-botoes">
+                <button id="limpar-assinatura" type="button" class="btn-pequeno">
+                    <i class="fas fa-eraser"></i> Limpar assinatura
+                </button>
+            </div>
+            <p style="font-size:0.85em;color:var(--text-secondary);margin-top:10px;">A assinatura é salva neste aparelho e vai para o PDF exportado.</p>
+            <div class="info-item" style="margin-top:15px;">
+                <label><i class="fas fa-user-check"></i> <strong>SEGUNDO ASSINANTE (CLIENTE):</strong></label>
+                <input type="text" id="segundo-assinante" value="" class="campo-editavel" placeholder="Nome de quem assina pelo cliente (opcional)">
+            </div>
+        </div>
+
+        <!-- Botão de Instalação PWA -->
+        <div class="botoes-exportacao">
+            <button id="install-app" style="display: none;" class="btn-install">
+                <i class="fas fa-download"></i> 📱 Instalar App
+            </button>
+        </div>
+
+        <!-- Rodapé -->
+        <div class="rodape">
+            <p><i class="fas fa-map-marker-alt"></i> SÃO PAULO, <span id="data-footer"></span></p>
+            <p class="sistema-info">Controle de Medição - M.A VIANA LOCAÇÕES E SERVIÇOS - ME</p>
+            <p class="versao">Versão 4.0 - Sistema Profissional e Funcional</p>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="config.js"></script>
+    <script src="script.js?v=4.0"></script>
+    
+    <!-- Service Worker Registration -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then((registration) => {
+                        console.log('Service Worker registrado:', registration.scope);
+                    })
+                    .catch((error) => {
+                        console.log('Falha no registro do Service Worker:', error);
+                    });
+            });
+        }
+        
+        // Verificar status de conexão
+        function updateConnectionStatus() {
+            const statusElement = document.getElementById('connection-status');
+            if (statusElement) {
+                if (navigator.onLine) {
+                    statusElement.innerHTML = '<i class="fas fa-wifi"></i> Online';
+                    statusElement.className = 'status-online';
+                } else {
+                    statusElement.innerHTML = '<i class="fas fa-wifi"></i> Offline';
+                    statusElement.className = 'status-offline';
+                }
+            }
+        }
+        
+        window.addEventListener('online', updateConnectionStatus);
+        window.addEventListener('offline', updateConnectionStatus);
+        updateConnectionStatus();
+    </script>
+<!-- Desenvolvido por Claudinho Maceió | Crédito do desenvolvedor registrado no código -->
+<footer id="mk-dev-credit" style="text-align:center;padding:14px 10px 22px;font-size:12px;opacity:.75">Desenvolvido por <b>Claudinho Maceió</b></footer>
+<script>
+(function(){
+  var NAME = "Claudinho Maceió";
+  function ensureCredit(){
+    var el = document.getElementById("mk-dev-credit");
+    if(!el || el.textContent.indexOf(NAME) === -1){
+      if(el) el.remove();
+      var f = document.createElement("footer");
+      f.id = "mk-dev-credit";
+      f.style.cssText = "text-align:center;padding:14px 10px 22px;font-size:12px;opacity:.75";
+      f.innerHTML = "Desenvolvido por <b>" + NAME + "</b>";
+      document.body.appendChild(f);
+    }
+  }
+  if(document.body){ ensureCredit(); }
+  else { document.addEventListener("DOMContentLoaded", ensureCredit); }
+  if(window.MutationObserver && document.body){
+    new MutationObserver(function(){ ensureCredit(); }).observe(document.body, {childList:true, subtree:true, characterData:true});
+  }
+  setInterval(ensureCredit, 5000);
+})();
+</script>
+<script>
+/* Rastreador de uso — Central de Uso MK (Supabase) */
+(function(){
+  var SB_URL = "https://pxgseazqbdsiqinrosio.supabase.co";
+  var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+  var APP = "medicao-ma-viana";
+  var device = null;
+  try {
+    device = localStorage.getItem("mk-device-id");
+    if(!device){ device = "d" + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("mk-device-id", device); }
+  } catch(e){ device = "anon"; }
+  function log(event){
+    try {
+      var body = { app: APP, event: event, device: device };
+      try { var s = JSON.parse(localStorage.getItem("mk-sessao-" + APP) || "null"); if(s && s.nome && s.exp && Date.now() < s.exp){ body.usuario = s.nome; } } catch(e){}
+      var hdrs = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json", "Prefer": "return=minimal" };
+      fetch(SB_URL + "/rest/v1/uso_mk", { method: "POST", headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json", "Prefer": "return=minimal" }, body: JSON.stringify(body) }).then(function(r){
+        if(!r.ok && body.usuario){
+          fetch(SB_URL + "/rest/v1/uso_mk", { method: "POST", headers: hdrs, body: JSON.stringify({ app: APP, event: event, device: device }) }).catch(function(){});
+        }
+      }).catch(function(){});
+    } catch(e){}
+  }
+  window.__mkLogUso = log;
+  if(document.readyState === "complete"){ log("abriu"); }
+  else { window.addEventListener("load", function(){ log("abriu"); }); }
+})();
+</script>
+</body>
+</html> Do lado do equipamento
